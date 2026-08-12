@@ -26,13 +26,12 @@ const (
 // ErrUnknownPalette is returned by SetPalette for an unrecognized name.
 var ErrUnknownPalette = errors.New("unknown palette")
 
-// Palette describes how zoomed-out density (and zoomed-in cells) are colored.
+// Palette describes how density (zoomed-out blocks and zoom-0 cells via their
+// containing 2×2) is colored.
 type Palette struct {
 	Name        string
 	Description string
 	build       func(dark bool) []lipgloss.Style
-	// zoom0Color returns the colors index for live cells at zoom level 0.
-	zoom0Color func(nColors int) int
 }
 
 const densityPaletteSize = 24
@@ -149,7 +148,6 @@ func init() { //nolint:gochecknoinits
 			Name:        PaletteGreyscale,
 			Description: "original xterm greyscale ramp",
 			build:       buildGreyscaleColors,
-			zoom0Color:  func(n int) int { return n - 1 },
 		},
 		stopsPalette(PaletteViridis, "perceptually uniform purple→yellow", viridisStops, nil),
 		stopsPalette(PalettePlasma, "purple→pink→yellow", plasmaStops, nil),
@@ -170,7 +168,7 @@ func registerPalettes(list ...*Palette) {
 	}
 }
 
-// stopsPalette builds a cool-end zoom-0 palette from RGB stops.
+// stopsPalette builds a density palette from RGB stops.
 // If light is nil, dark stops are reversed for light backgrounds.
 func stopsPalette(name, desc string, dark, light [][3]uint8) *Palette {
 	darkStops := dark
@@ -178,7 +176,6 @@ func stopsPalette(name, desc string, dark, light [][3]uint8) *Palette {
 	return &Palette{
 		Name:        name,
 		Description: desc,
-		zoom0Color:  func(int) int { return 0 },
 		build: func(isDark bool) []lipgloss.Style {
 			stops := darkStops
 			if !isDark {
@@ -270,7 +267,7 @@ func buildGreyscaleColors(dark bool) []lipgloss.Style {
 	if !dark {
 		slices.Reverse(out)
 	}
-	// Original behavior: trailing default foreground used at zoom level 0.
+	// Trailing default foreground is the hot end of the greyscale density ramp.
 	out = append(out, lipgloss.NewStyle())
 	return out
 }
