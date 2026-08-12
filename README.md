@@ -124,12 +124,12 @@ See the [LifeWiki for pattern files](https://conwaylife.com/wiki/Category:Patter
 
 ### Palettes
 
-Density colors when zoomed out can be selected with `--palette`:
+Density colors can be selected with `--palette`. Zoomed-out blocks use live population density; at zoom 0, each live cell uses its containing 2×2 block density (same heat as one level out).
 
 | Name         | Description |
 |--------------|-------------|
-| `heat`       | Cool-to-hot heat map (default). Dense regions are red; zoomed-in cells use the cold end. |
-| `greyscale`  | Original xterm greyscale ramp. Zoomed-in cells use the default terminal foreground. |
+| `heat`       | Cool-to-hot heat map (default). Dense regions are red; sparse are cool. |
+| `greyscale`  | Original xterm greyscale ramp. Densest blocks use the default terminal foreground. |
 | `viridis`    | Perceptually uniform purple→yellow. |
 | `plasma`     | Purple→pink→yellow. |
 | `inferno`    | Black→red→yellow. |

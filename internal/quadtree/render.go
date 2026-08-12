@@ -94,11 +94,17 @@ func (n *Node) Render(buf *bytes.Buffer, rect image.Rectangle, level uint8) {
 	var consecutive int
 	for y := rect.Min.Y; y < rect.Max.Y; y += skip {
 		for x := rect.Min.X; x < rect.Max.X; x += skip {
-			node := n.Get(image.Pt(x, y), level)
+			p := image.Pt(x, y)
+			node := n.Get(p, level)
 			if node == nil {
 				node = deadLeaf
 			}
-			cur := renderCell(node, level)
+			var cur cell
+			if level == 0 {
+				cur = renderZoom0Cell(n, p, node)
+			} else {
+				cur = renderCell(node, level)
+			}
 			if consecutive > 0 && cur == prev {
 				consecutive++
 			} else {
@@ -116,12 +122,35 @@ func (n *Node) Render(buf *bytes.Buffer, rect image.Rectangle, level uint8) {
 	}
 }
 
+// densityColorIndex maps live population in a level-L block onto the active palette.
+// A level-L node holds at most 2^(2L) live cells.
+func densityColorIndex(value int, level uint8) int {
+	c := value * (len(colors) - 1) / (1 << (2 * level))
+	return min(c, len(colors)-1)
+}
+
+// renderZoom0Cell draws a live leaf using the density color of its containing 2×2
+// (level-1) block, so zooming in keeps the same heat as the zoomed-out view.
+func renderZoom0Cell(root *Node, p image.Point, leaf *Node) cell {
+	if leaf.value == 0 {
+		return cell{str: "  ", color: -1}
+	}
+	pop := leaf.value
+	if root != nil && root.level >= 1 {
+		if parent := root.Get(p, 1); parent != nil && parent.value > 0 {
+			pop = parent.value
+		}
+	}
+	return cell{str: "██", color: densityColorIndex(pop, 1)}
+}
+
 func renderCell(node *Node, level uint8) cell {
 	switch {
 	case node.value == 0:
 		return cell{str: "  ", color: -1}
 	case level == 0:
-		return cell{str: "██", color: activePalette.zoom0Color(len(colors))}
+		// Defensive leaf path (Render uses renderZoom0Cell): lone-cell 2×2 density.
+		return cell{str: "██", color: densityColorIndex(node.value, 1)}
 	default:
 		var pattern int
 		if node.NW.value > 0 {
@@ -136,9 +165,7 @@ func renderCell(node *Node, level uint8) cell {
 		if node.SE.value > 0 {
 			pattern |= 8
 		}
-		c := node.value * (len(colors) - 1) / (1 << (level + 1))
-		c = min(c, len(colors)-1)
-		return cell{str: halfBlocks[pattern], color: c}
+		return cell{str: halfBlocks[pattern], color: densityColorIndex(node.value, level)}
 	}
 }
 
